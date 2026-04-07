@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentOS</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0ede8;
+    --muted: #888580;
+    --accent: #c8f07a;
+    --accent2: #7af0c8;
+    --accent3: #f0a87a;
+    --danger: #f07a7a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; display: flex; height: 100vh; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 240px;
+    flex-shrink: 0;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    background: rgba(10,10,10,0.9);
+  }
+  .logo {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-mark {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 4px;
+  }
+  .logo-diamond {
+    width: 22px; height: 22px;
+    background: var(--accent);
+    clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  }
+  .logo-name { font-size: 18px; font-weight: 800; letter-spacing: -0.03em; color: var(--text); }
+  .logo-sub { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  .nav { padding: 16px 12px; flex: 1; }
+  .nav-section { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; letter-spacing: 0.1em; padding: 0 10px; margin: 16px 0 6px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: 8px;
+    cursor: pointer; font-size: 13px; font-weight: 600;
+    color: var(--muted); margin-bottom: 2px;
+    transition: all 0.15s; border: 1px solid transparent;
+    letter-spacing: -0.01em;
+  }
+  .nav-item:hover { color: var(--text); background: var(--surface2); }
+  .nav-item.active {
+    color: var(--accent); background: rgba(200,240,122,0.08);
+    border-color: rgba(200,240,122,0.15);
+  }
+  .nav-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+  .agent-panel { padding: 16px; border-top: 1px solid var(--border); }
+  .agent-title { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; letter-spacing: 0.1em; margin-bottom: 10px; }
+  .agent-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px; border-radius: 6px; margin-bottom: 4px;
+    cursor: default;
+  }
+  .agent-row:hover { background: var(--surface2); }
+  .agent-status-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+  .s-green { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .s-amber { background: var(--accent3); box-shadow: 0 0 6px var(--accent3); }
+  .s-dim { background: #444; }
+  .agent-row-name { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  /* Main */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  .topbar {
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(10,10,10,0.8);
+    backdrop-filter: blur(12px);
+  }
+  .topbar-left h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.04em; }
+  .topbar-left p { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: 2px; }
+  .status-pill {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 14px; border-radius: 20px;
+    border: 1px solid rgba(200,240,122,0.2);
+    background: rgba(200,240,122,0.06);
+    font-size: 12px; color: var(--accent); font-family: 'DM Mono', monospace;
+  }
+  .pulse {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+
+  /* Content */
+  .content { flex: 1; overflow-y: auto; padding: 28px 32px; display: flex; flex-direction: column; gap: 24px; }
+
+  /* Command input */
+  .command-box {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 14px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .command-box:focus-within { border-color: rgba(200,240,122,0.4); }
+  .command-label {
+    padding: 14px 20px 0;
+    font-size: 10px; color: var(--muted);
+    font-family: 'DM Mono', monospace; letter-spacing: 0.1em;
+  }
+  .command-input-row { display: flex; align-items: flex-end; gap: 0; }
+  #cmd {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: var(--text); font-family: 'Syne', sans-serif;
+    font-size: 15px; font-weight: 600; padding: 10px 20px 16px;
+    resize: none; line-height: 1.5;
+  }
+  #cmd::placeholder { color: #444; }
+  .run-btn {
+    margin: 0 14px 14px 0;
+    padding: 10px 20px;
+    background: var(--accent);
+    color: #0a0a0a;
+    border: none; border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px; font-weight: 700;
+    cursor: pointer; letter-spacing: -0.01em;
+    transition: all 0.15s; flex-shrink: 0;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .run-btn:hover { background: #d4f580; transform: translateY(-1px); }
+  .run-btn:active { transform: translateY(0); }
+  .run-btn:disabled { background: #333; color: #666; cursor: not-allowed; transform: none; }
+
+  /* Quick prompts */
+  .quick-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .quick-chip {
+    padding: 7px 14px; border-radius: 20px;
+    border: 1px solid var(--border2);
+    font-size: 12px; font-weight: 600; color: var(--muted);
+    cursor: pointer; transition: all 0.15s; background: transparent;
+    font-family: 'Syne', sans-serif;
+  }
+  .quick-chip:hover { border-color: var(--accent); color: var(--accent); background: rgba(200,240,122,0.06); }
+
+  /* Response area */
+  .response-area { display: flex; flex-direction: column; gap: 14px; }
+
+  .response-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px; overflow: hidden;
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
+
+  .response-head {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .response-head-left { display: flex; align-items: center; gap: 10px; }
+  .agent-badge {
+    font-size: 10px; font-family: 'DM Mono', monospace;
+    padding: 3px 10px; border-radius: 20px; font-weight: 500;
+  }
+  .ab-task { background: rgba(122,240,200,0.1); color: var(--accent2); border: 1px solid rgba(122,240,200,0.2); }
+  .ab-calendar { background: rgba(200,240,122,0.1); color: var(--accent); border: 1px solid rgba(200,240,122,0.2); }
+  .ab-research { background: rgba(240,168,122,0.1); color: var(--accent3); border: 1px solid rgba(240,168,122,0.2); }
+  .ab-orchestrator { background: rgba(240,122,122,0.1); color: var(--danger); border: 1px solid rgba(240,122,122,0.2); }
+  .response-time { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .response-body { padding: 18px 20px; font-size: 14px; line-height: 1.7; color: #ccc; }
+
+  .loading-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px 24px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .spinner {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 2px solid var(--border2);
+    border-top-color: var(--accent);
+    animation: spin 0.8s linear infinite; flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 13px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .loading-agents { display: flex; gap: 6px; margin-top: 6px; }
+  .loading-agent-chip {
+    font-size: 10px; padding: 2px 8px; border-radius: 10px;
+    border: 1px solid var(--border); color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    animation: blink 1.2s infinite;
+  }
+  .loading-agent-chip:nth-child(2) { animation-delay: 0.2s; }
+  .loading-agent-chip:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,100%{opacity:0.4} 50%{opacity:1} }
+
+  /* Data panels */
+  .panels-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .data-panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; overflow: hidden;
+  }
+  .data-panel-head {
+    padding: 12px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .data-panel-title { font-size: 12px; font-weight: 700; letter-spacing: -0.01em; }
+  .data-count {
+    font-size: 11px; font-family: 'DM Mono', monospace;
+    color: var(--muted);
+  }
+  .data-panel-body { padding: 6px 0; max-height: 220px; overflow-y: auto; }
+  .data-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 18px; border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+  }
+  .data-item:last-child { border-bottom: none; }
+  .data-item:hover { background: var(--surface2); }
+  .data-item-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    margin-top: 6px; flex-shrink: 0;
+  }
+  .data-item-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .data-item-sub { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .empty-state { padding: 24px 18px; text-align: center; font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  .refresh-btn {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--muted); font-size: 11px; padding: 4px 10px;
+    border-radius: 6px; cursor: pointer; font-family: 'DM Mono', monospace;
+    transition: all 0.15s;
+  }
+  .refresh-btn:hover { border-color: var(--border2); color: var(--text); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">
+        <div class="logo-diamond"></div>
+        <span class="logo-name">AgentOS</span>
+      </div>
+      <div class="logo-sub">multi-agent system · gcp</div>
+    </div>
+    <div class="nav">
+      <div class="nav-section">WORKSPACE</div>
+      <div class="nav-item active" onclick="showView('chat')"><span class="nav-dot"></span> Command</div>
+      <div class="nav-item" onclick="showView('data'); loadData()"><span class="nav-dot"></span> Data Explorer</div>
+      <div class="nav-section">SYSTEM</div>
+      <div class="nav-item" id="nav-agents"><span class="nav-dot"></span> Agents</div>
+      <div class="nav-item" id="nav-logs"><span class="nav-dot"></span> Logs</div>
+    </div>
+    <div class="agent-panel">
+      <div class="agent-title">AGENTS</div>
+      <div class="agent-row"><div class="agent-status-dot s-green"></div><span class="agent-row-name">orchestrator</span></div>
+      <div class="agent-row"><div class="agent-status-dot s-green"></div><span class="agent-row-name">task_agent</span></div>
+      <div class="agent-row"><div class="agent-status-dot s-green"></div><span class="agent-row-name">calendar_agent</span></div>
+      <div class="agent-row"><div class="agent-status-dot s-amber"></div><span class="agent-row-name">research_agent</span></div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Agent Command Center</h1>
+        <p id="topbar-sub">hackethon-492406 · us-central1</p>
+      </div>
+      <div class="status-pill">
+        <div class="pulse"></div>
+        <span id="status-text">system online</span>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- Chat View -->
+      <div id="view-chat">
+        <div class="command-box">
+          <div class="command-label">DISPATCH WORKFLOW</div>
+          <div class="command-input-row">
+            <textarea id="cmd" rows="2" placeholder="Tell your agents what to do… e.g. Create a task to review the pitch deck by 3pm"></textarea>
+            <button class="run-btn" id="run-btn" onclick="runWorkflow()">
+              <span>Run</span>
+              <span style="font-size:16px">⌘</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="quick-row">
+          <button class="quick-chip" onclick="setCmd('Create a task to prepare demo slides by 5pm today')">+ Task</button>
+          <button class="quick-chip" onclick="setCmd('Schedule a team standup tomorrow at 10am to 10:30am')">+ Event</button>
+          <button class="quick-chip" onclick="setCmd('Research the benefits of multi-agent AI systems and save a note')">+ Research</button>
+          <button class="quick-chip" onclick="setCmd('What tasks do I have pending today?')">View tasks</button>
+          <button class="quick-chip" onclick="setCmd('Give me a morning briefing with my tasks and events')">Morning briefing</button>
+        </div>
+
+        <div class="response-area" id="responses"></div>
+      </div>
+
+      <!-- Data View -->
+      <div id="view-data" style="display:none">
+        <div class="panels-grid">
+          <div class="data-panel">
+            <div class="data-panel-head">
+              <span class="data-panel-title">Tasks</span>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span class="data-count" id="task-count">— items</span>
+                <button class="refresh-btn" onclick="loadTasks()">refresh</button>
+              </div>
+            </div>
+            <div class="data-panel-body" id="task-list"><div class="empty-state">loading...</div></div>
+          </div>
+          <div class="data-panel">
+            <div class="data-panel-head">
+              <span class="data-panel-title">Events</span>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span class="data-count" id="event-count">— items</span>
+                <button class="refresh-btn" onclick="loadEvents()">refresh</button>
+              </div>
+            </div>
+            <div class="data-panel-body" id="event-list"><div class="empty-state">loading...</div></div>
+          </div>
+          <div class="data-panel" style="grid-column:1/-1">
+            <div class="data-panel-head">
+              <span class="data-panel-title">Notes</span>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span class="data-count" id="note-count">— items</span>
+                <button class="refresh-btn" onclick="loadNotes()">refresh</button>
+              </div>
+            </div>
+            <div class="data-panel-body" id="note-list"><div class="empty-state">loading...</div></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const API = "https://agentos-241541535230.us-central1.run.app";
+
+function showView(v) {
+  document.getElementById('view-chat').style.display = v==='chat' ? 'flex' : 'none';
+  document.getElementById('view-chat').style.flexDirection = 'column';
+  document.getElementById('view-chat').style.gap = '16px';
+  document.getElementById('view-data').style.display = v==='data' ? 'block' : 'none';
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  event.target.closest('.nav-item').classList.add('active');
+}
+
+function setCmd(text) {
+  document.getElementById('cmd').value = text;
+  document.getElementById('cmd').focus();
+}
+
+document.getElementById('cmd').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) runWorkflow();
+});
+
+function agentBadgeClass(name) {
+  if (!name) return 'ab-orchestrator';
+  const n = name.toLowerCase();
+  if (n.includes('task')) return 'ab-task';
+  if (n.includes('calendar')) return 'ab-calendar';
+  if (n.includes('research')) return 'ab-research';
+  return 'ab-orchestrator';
+}
+
+function formatTime() {
+  return new Date().toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+}
+
+async function runWorkflow() {
+  const msg = document.getElementById('cmd').value.trim();
+  if (!msg) return;
+  const btn = document.getElementById('run-btn');
+  const responses = document.getElementById('responses');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner" style="width:16px;height:16px;border-width:2px;margin:0"></div>';
+
+  const loader = document.createElement('div');
+  loader.className = 'loading-card';
+  loader.id = 'loader';
+  loader.innerHTML = `
+    <div class="spinner"></div>
+    <div>
+      <div class="loading-text">Orchestrator routing request…</div>
+      <div class="loading-agents">
+        <span class="loading-agent-chip">task_agent</span>
+        <span class="loading-agent-chip">calendar_agent</span>
+        <span class="loading-agent-chip">research_agent</span>
+      </div>
+    </div>`;
+  responses.prepend(loader);
+
+  try {
+    const res = await fetch(`${API}/workflow`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({message: msg})
+    });
+    const data = await res.json();
+    loader.remove();
+
+    const agents = data.agents_used || ['orchestrator'];
+    const card = document.createElement('div');
+    card.className = 'response-card';
+    card.innerHTML = `
+      <div class="response-head">
+        <div class="response-head-left">
+          ${agents.map(a => `<span class="agent-badge ${agentBadgeClass(a)}">${a}</span>`).join('')}
+          <span style="font-size:13px;font-weight:600;color:var(--muted)">${msg.length > 60 ? msg.slice(0,60)+'…' : msg}</span>
+        </div>
+        <span class="response-time">${formatTime()}</span>
+      </div>
+      <div class="response-body">${(data.result || JSON.stringify(data)).replace(/\n/g,'<br>')}</div>`;
+    responses.prepend(card);
+    document.getElementById('cmd').value = '';
+  } catch(e) {
+    loader.remove();
+    const card = document.createElement('div');
+    card.className = 'response-card';
+    card.innerHTML = `
+      <div class="response-head">
+        <div class="response-head-left"><span class="agent-badge ab-orchestrator">error</span></div>
+        <span class="response-time">${formatTime()}</span>
+      </div>
+      <div class="response-body" style="color:var(--danger)">Could not reach API: ${e.message}</div>`;
+    responses.prepend(card);
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '<span>Run</span><span style="font-size:16px">⌘</span>';
+}
+
+async function loadTasks() {
+  const el = document.getElementById('task-list');
+  el.innerHTML = '<div class="empty-state">loading...</div>';
+  try {
+    const res = await fetch(`${API}/tasks`);
+    const data = await res.json();
+    document.getElementById('task-count').textContent = `${data.length} items`;
+    el.innerHTML = data.length === 0
+      ? '<div class="empty-state">no tasks yet — create one above</div>'
+      : data.map(t => `
+        <div class="data-item">
+          <div class="data-item-dot" style="background:${t.status==='done'?'var(--accent)':'var(--accent3)'}"></div>
+          <div>
+            <div class="data-item-title">${t.title || '—'}</div>
+            <div class="data-item-sub">${t.status || 'pending'} · ${t.due_date || 'no due date'}</div>
+          </div>
+        </div>`).join('');
+  } catch(e) { el.innerHTML = `<div class="empty-state" style="color:var(--danger)">error loading tasks</div>`; }
+}
+
+async function loadEvents() {
+  const el = document.getElementById('event-list');
+  el.innerHTML = '<div class="empty-state">loading...</div>';
+  try {
+    const res = await fetch(`${API}/events`);
+    const data = await res.json();
+    document.getElementById('event-count').textContent = `${data.length} items`;
+    el.innerHTML = data.length === 0
+      ? '<div class="empty-state">no events yet — schedule one above</div>'
+      : data.map(e => `
+        <div class="data-item">
+          <div class="data-item-dot" style="background:var(--accent)"></div>
+          <div>
+            <div class="data-item-title">${e.title || '—'}</div>
+            <div class="data-item-sub">${e.start_time || ''} → ${e.end_time || ''}</div>
+          </div>
+        </div>`).join('');
+  } catch(e) { el.innerHTML = `<div class="empty-state" style="color:var(--danger)">error loading events</div>`; }
+}
+
+async function loadNotes() {
+  const el = document.getElementById('note-list');
+  el.innerHTML = '<div class="empty-state">loading...</div>';
+  try {
+    const res = await fetch(`${API}/notes`);
+    const data = await res.json();
+    document.getElementById('note-count').textContent = `${data.length} items`;
+    el.innerHTML = data.length === 0
+      ? '<div class="empty-state">no notes yet — research something above</div>'
+      : data.map(n => `
+        <div class="data-item">
+          <div class="data-item-dot" style="background:var(--accent2)"></div>
+          <div>
+            <div class="data-item-title">${(n.content||'').slice(0,80)}${(n.content||'').length>80?'…':''}</div>
+            <div class="data-item-sub">${(n.tags||[]).join(', ') || 'no tags'} · ${n.pinned?'pinned':'unpinned'}</div>
+          </div>
+        </div>`).join('');
+  } catch(e) { el.innerHTML = `<div class="empty-state" style="color:var(--danger)">error loading notes</div>`; }
+}
+
+function loadData() { loadTasks(); loadEvents(); loadNotes(); }
+
+// Health check on load
+fetch(`${API}/health`).then(r => r.json()).then(d => {
+  document.getElementById('status-text').textContent = 'system online · ' + (d.project || '');
+}).catch(() => {
+  document.getElementById('status-text').textContent = 'api unreachable';
+  document.querySelector('.pulse').style.background = 'var(--danger)';
+});
+</script>
+</body>
+</html>
